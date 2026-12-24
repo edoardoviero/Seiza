@@ -1,6 +1,12 @@
 {
   "cleanUrls": true,
   "trailingSlash": true,
+  "redirects": [
+    { "source": "/imprese", "destination": "/aziende/", "permanent": true },
+    { "source": "/imprese/", "destination": "/aziende/", "permanent": true },
+    { "source": "/seizacourt", "destination": "/ragazzi/seizacourt/", "permanent": true },
+    { "source": "/seizacourt/", "destination": "/ragazzi/seizacourt/", "permanent": true }
+  ],
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },
