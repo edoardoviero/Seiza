@@ -42,8 +42,9 @@ $$('video[data-v]').forEach(v=>io.observe(v));
 $$('[id=scena]').forEach(sc=>{
  const cv=$('canvas',sc),t1=$('.t1',sc),t2=$('.t2',sc);
  const gl=cv.getContext('webgl2',{antialias:false,alpha:true,premultipliedAlpha:true,powerPreference:'high-performance'});
+ if(!gl)sc.classList.add('nogl');
  const FS=`#version 300 es
-precision highp float;uniform vec2 R;uniform float T,G,V,D,L,K;uniform vec3 A,B;out vec4 o;
+precision highp float;uniform vec2 R;uniform float T,G,V,D,L,K;uniform vec3 A,B;uniform vec2 S;out vec4 o;
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);vec2 a=p-A.xy,b=p-B.xy;
 float r=length(a),q=length(b);
 float y=a.y-A.z*A.z*a.y/max(r*r,1.)-B.z*B.z*b.y/max(q*q,B.z*B.z*.35);
@@ -56,12 +57,17 @@ float e=smoothstep(.34,.66,p.x/R.x);
 ln*=smoothstep(40.*D,130.*D,p.y);float l=ln*((.13+.5*n)*mix(L,1.,e)+c*(.35+.6*n)*mix(L*.7,1.,e));
 l+=exp(-abs(r-A.z)/(A.z*.045+2.*D))*.16*K;
 vec3 col=mix(vec3(.78,.8,.84),vec3(1.),n)*l;
-float in_=1.-smoothstep(A.z-1.5,A.z+.5,r);
-float al=1.-in_*V;o=vec4(col*(1.-in_),al);}`;
+float in_=1.-smoothstep(A.z-1.5*D,A.z+.5*D,r);
+float ri=A.z*.585,bd=smoothstep(ri-1.2*D,ri+.8*D,r);
+float an=2.28+.38*sin(T*.45);vec2 dr=vec2(cos(an),-sin(an));float q0=dot(a/A.z,dr)*.5+.5;float lu=smoothstep(.30,.98,q0);
+vec3 an_=mix(vec3(.17,.18,.2),vec3(1.),lu);
+vec3 st=vec3(0.);for(int i=0;i<3;i++){float s=(34.+float(i)*46.)*D;vec2 zp=(p-R*.5)*(1.+.10*float(i)*S.x)+R*.5+float(i)*vec2(171.,93.);vec2 c0=floor(zp/s);vec2 hh=fract(sin(vec2(dot(c0,vec2(127.1,311.7)),dot(c0,vec2(269.5,183.3)))+float(i))*43758.5453);vec2 f0=(fract(zp/s)-.18-.64*hh)*s;float mg=fract(hh.x*91.7+hh.y*37.3);float rr=(.55+1.25*pow(mg,9.)+.25*float(i))*D;float tw=.72+.28*sin(T*(.6+mg*1.7)+mg*40.);st+=vec3(.92,.95,1.)*tw*(.22+.78*pow(mg,3.))*(1.-smoothstep(rr*.5,rr*1.5,length(f0)));if(mg>.985&&i==2)st+=vec3(1.)*.55*exp(-length(f0)/(3.2*D));}
+vec3 dn=mix(st*V,an_*K,bd);
+o=vec4(mix(col,dn,in_),1.);}`;
  let ok=!!gl,U={};
  if(ok){const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(x));ok=false}return x};
   const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);ok=ok&&gl.getProgramParameter(pr,gl.LINK_STATUS);
-  if(ok){gl.useProgram(pr);'RTGVDLKAB'.split('').forEach(k=>U[k]=gl.getUniformLocation(pr,k));}}
+  if(ok){gl.useProgram(pr);'RTGVDLKABS'.split('').forEach(k=>U[k]=gl.getUniformLocation(pr,k));}}
  if(!ok)sc.classList.add('semplice');
  let dpr=1,W=0,H=0,t0=0,mx=-1e4,my=-1e4,bx=0,by=0,br=0,vis=0,slow=0,prev=0,q=1;
  const size=()=>{if(!cv.clientWidth)return;dpr=Math.min(devicePixelRatio||1,2)*q;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;gl&&gl.viewport(0,0,cv.width,cv.height)};
@@ -74,12 +80,12 @@ float al=1.-in_*V;o=vec4(col*(1.-in_),al);}`;
   // qualità che si adatta al dispositivo
   if(!ferma&&prev){const d=now-prev;slow=slow*.95+d*.05;if(slow>26&&q>.5&&T>3){q*=.8;slow=16;size()}}prev=now;
   const st=W<760,k=1-Math.exp(-Math.max(T-.35,0)*1.5)*Math.cos(Math.max(T-.35,0)*2.6);
-  const R0=(st?Math.min(W*.33,H*.2):Math.min(W*.2,H*.31))*k,z=Math.pow(sm(.08,.62,p),2.2),R=R0+(Math.hypot(W,H)*.62-R0)*z;
+  const R0=(st?Math.min(W*.33,H*.2):Math.min(W*.2,H*.31))*k,z=Math.pow(sm(.08,.62,p),2.2),R=R0+(Math.hypot(W,H)*1.12-R0)*z;
   const cx=W*(st?.6:.72),cy=H*(st?.29:.47),c=sm(.05,.5,p),X=cx+(W/2-cx)*c,Y=cy+(H/2-cy)*c;
   const tr=mx>-1e3?W*.028*(1-c):0;if(mx>-1e3&&bx<-900){bx=mx;by=my}br+=(tr-br)*.06;if(mx>-1e3){bx+=(mx-bx)*.09;by+=(my-by)*.09}
   if(Math.hypot(bx-X,by-Y)<R+br*2.2)br*=.8;
-  vis=sm(1.3,3.2,T)*(.97-(W<760?.5:.4)*sm(.3,.62,p));
-  gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.T,T);gl.uniform1f(U.G,Math.max(H/(st?30:27),16)*dpr);gl.uniform1f(U.V,vis);gl.uniform1f(U.D,dpr);gl.uniform1f(U.L,st?.6:.3);gl.uniform1f(U.K,cl(k));
+  vis=sm(1.2,3,T)*(.55+.45*sm(.1,.5,p));
+  gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.T,T);gl.uniform1f(U.G,Math.max(H/(st?30:27),16)*dpr);gl.uniform1f(U.V,vis);gl.uniform1f(U.D,dpr);gl.uniform2f(U.S,p,0);gl.uniform1f(U.L,st?.6:.3);gl.uniform1f(U.K,cl(k));
   gl.uniform3f(U.A,X*dpr,Y*dpr,Math.max(R,.5)*dpr);gl.uniform3f(U.B,bx*dpr,by*dpr,Math.max(br,.01)*dpr);
   gl.drawArrays(gl.TRIANGLES,0,3)});
 });
@@ -108,6 +114,16 @@ $$('[data-mappa]').forEach(box=>{const cv=$('canvas',box),m=italia(cv),b=$$('[da
  vivo(box,now=>{if(!t0)t0=now;const T=(now-t0)/1e3;k=calm?1:1-Math.exp(-T*1.4)*Math.cos(T*2.4);const on=mx>-1e3;r+=((on?m.s*.03:0)-r)*.08;if(on){px+=(mx-px)*.12;py+=(my-py)*.12}
   const ws=b.map(a=>{const p=m.xy(a.dataset.stella.split(',').map(Number));return{x:p[0],y:p[1],r:Math.max(m.s*.034*k*(calm?1:1+.05*Math.sin(T*1.6)),.1),l:5.5,p:Math.max(3.5,m.s*.0075),v:a.dataset.stato!='operativa'}});
   if(r>.6&&ws.every(w=>Math.hypot(w.x-px,w.y-py)>w.r+r*1.5))ws.push({x:px,y:py,r,l:3.5});m.draw(ws,.5)})});
+
+/* ---------- disegni: due masse che si attraggono, un'orbita che torna, l'anello ---------- */
+$$('canvas[data-arte]').forEach(cv=>{const c=cv.getContext('2d'),tipo=cv.dataset.arte;let W=0,H=0,t0=0;const size=()=>{const d=Math.min(devicePixelRatio||1,2);if(!cv.clientWidth)return;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)};new ResizeObserver(size).observe(cv);size();
+ const righe=(ws,g,al)=>{const L=new Path2D;for(let y=-g*4;y<H+g*4;y+=g){for(let x=-4;x<=W+4;x+=4){let yy=y;for(const w of ws){const dx=(x-w.x)/w.r,dy=y-w.y,e=w.r*w.r/Math.pow(1+dx*dx*.55,1.6);yy+=(dy<0?-1:1)*(Math.sqrt(dy*dy/4+e)-Math.abs(dy)/2)}L[x<0?'moveTo':'lineTo'](x,yy)}}c.lineWidth=1.1;c.strokeStyle='rgba(205,209,216,'+al+')';c.stroke(L);for(const w of ws){const q=c.createRadialGradient(w.x,w.y,w.r*.7,w.x,w.y,w.r*3.4);q.addColorStop(0,'rgba(255,255,255,.95)');q.addColorStop(1,'rgba(255,255,255,0)');c.strokeStyle=q;c.lineWidth=1.5;c.stroke(L)}};
+ const anello=(x,y,R,an)=>{const dx=Math.cos(an)*R,dy=Math.sin(an)*R,q=c.createLinearGradient(x+dx,y+dy,x-dx,y-dy);for(let i=0;i<=12;i++){const u=i/12,k=u*u*(3-2*u),m=(a,b)=>Math.round(a+(b-a)*k);q.addColorStop(.03+.62*u,`rgb(${m(255,48)},${m(255,51)},${m(255,57)})`)}c.fillStyle=q;c.beginPath();c.arc(x,y,R,0,Math.PI*2);c.closePath();c.moveTo(x+R*.585,y);c.arc(x,y,R*.585,0,Math.PI*2,true);c.closePath();c.fill()};
+ vivo(cv,now=>{if(!W)return;if(!t0)t0=now;const T=calm?4:(now-t0)/1e3,m=Math.min(W,H);c.clearRect(0,0,W,H);
+  if(tipo=='coppia'){const a=T*.22+.7,d=m*(.235+.045*Math.sin(T*.37)),x=W/2,y=H/2;righe([{x:x+Math.cos(a)*d,y:y+Math.sin(a)*d*1.15,r:m*.125},{x:x-Math.cos(a)*d,y:y-Math.sin(a)*d*1.15,r:m*.085}],Math.max(H/46,11),.34)}
+  else if(tipo=='orbita'){const cx=W*.68,cy=H*.72,A=Math.hypot(W,H)*.33,e=.80,b=A*Math.sqrt(1-e*e),th=.9,P=E=>{const X=A*(Math.cos(E)-e),Y=b*Math.sin(E);return[cx+X*Math.cos(th)-Y*Math.sin(th),cy+X*Math.sin(th)+Y*Math.cos(th)]},an=M=>{let E=M;for(let i=0;i<8;i++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));return E};
+   c.lineWidth=1.1;c.strokeStyle='rgba(205,209,216,.30)';c.beginPath();for(let i=0;i<=200;i++){const q=P(i/200*6.28319);c[i?'lineTo':'moveTo'](...q)}c.stroke();const M=T*.42+2.4;for(let i=90;i>0;i--){const q=P(an(M-i*.011)),w=P(an(M-(i-1)*.011));c.strokeStyle='rgba(255,255,255,'+Math.pow(1-i/90,2)+')';c.lineWidth=2.2;c.beginPath();c.moveTo(...q);c.lineTo(...w);c.stroke()}const q=P(an(M));c.fillStyle='#fff';c.beginPath();c.arc(q[0],q[1],5.5,0,7);c.fill();anello(cx,cy,m*.085,-2.28)}
+  else{const R=m*.36;righe([{x:W/2,y:H/2,r:R*1.06}],Math.max(H/40,12),.26);c.fillStyle='#000';c.beginPath();c.arc(W/2,H/2,R*1.03,0,7);c.fill();anello(W/2,H/2,R,-2.28+.35*Math.sin(T*.5))}})});
 
 /* ---------- 2036 ---------- */
 $$('[id=visione]').forEach(vi=>{const cv=$('canvas',vi),m=italia(cv),an=$('.anno',vi),tx=$('.vt',vi),nt=$('.vn',vi);let last=-1;m.size();new ResizeObserver(()=>{m.size();last=-1}).observe(cv);
